@@ -1,32 +1,143 @@
-import { useEffect, useState } from 'react';
-import { db, WorkspaceProfile } from './db/db';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  Plus,
+  Search,
+  Check,
+  Trash2,
+  SlidersHorizontal,
+  WifiOff,
+  FileText,
+  BookOpen,
+  ShieldCheck,
+  FileDown,
+} from 'lucide-react';
+import { db, ClerkingEntry, WorkspaceProfile } from './db/db';
 import { LandingPage } from './components/LandingPage';
+import { MnemonicDrawer } from './components/MnemonicDrawer';
+import { SignOffModal } from './components/SignOffModal';
+import { computePayloadHash, exportClerkingPdf } from './utils/cryptoAndPdf';
+
+const ROTATIONS = [
+  'Internal Medicine',
+  'Surgery',
+  'Pediatrics',
+  'Obstetrics & Gynecology',
+  'Community Medicine',
+];
+
+function createBlankEntry(rotation = 'Internal Medicine'): ClerkingEntry {
+  const now = new Date();
+  return {
+    id: crypto.randomUUID(),
+    rotation,
+    encounterDate: now.toISOString().slice(0, 10),
+    encounterTime: now.toTimeString().slice(0, 5),
+    biodata: {
+      identifier: '',
+      age: '',
+      sex: '',
+      tribe: '',
+      religion: '',
+      occupation: '',
+      maritalStatus: '',
+      address: '',
+    },
+    presentingComplaint: '',
+    historyPresentingComplaint: '',
+    clerkingNotes: '',
+    summary: '',
+    signedBy: '',
+    signedRank: '',
+    signatureDataUrl: '',
+    payloadHash: '',
+    signedAt: null,
+    syncState: 'local_only',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+function hasContent(entry: ClerkingEntry): boolean {
+  return Boolean(
+    entry.biodata.identifier.trim() ||
+      entry.presentingComplaint.trim() ||
+      entry.historyPresentingComplaint.trim() ||
+      entry.clerkingNotes.trim() ||
+      entry.summary.trim()
+  );
+}
 
 export default function App() {
   const [profile, setProfile] = useState<WorkspaceProfile | null | undefined>(undefined);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [activeEntry, setActiveEntry] = useState<ClerkingEntry | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [rotationFilter, setRotationFilter] = useState<string>('ALL');
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [signOffOpen, setSignOffOpen] = useState(false);
+  const initializedRef = useRef(false);
+
+  const entries =
+    useLiveQuery(() => db.entries.orderBy('updatedAt').reverse().toArray(), []) || [];
 
   useEffect(() => {
-    db.profile
-      .get('active_profile')
-      .then((p) => setProfile(p ?? null))
-      .catch((err) => {
-        console.error(err);
-        setErrorMsg(err instanceof Error ? err.message : 'Failed to load local workspace');
-        setProfile(null);
-      });
+    db.profile.get('active_profile').then((p) => {
+      setProfile(p ?? null);
+    });
   }, []);
 
-  if (errorMsg) {
-    return (
-      <div className="min-h-screen bg-[#FAF9F6] p-6 text-slate-900">
-        <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-white p-6">
-          <p className="text-xs font-bold uppercase text-red-700">Startup Notice</p>
-          <p className="mt-2 text-sm text-slate-700">{errorMsg}</p>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!profile || initializedRef.current) return;
+    initializedRef.current = true;
+
+    db.entries
+      .orderBy('updatedAt')
+      .reverse()
+      .toArray()
+      .then(async (existing) => {
+        if (existing.length > 0) {
+          setActiveEntry(existing[0]);
+        } else {
+          const initial = createBlankEntry(profile.rotation);
+          await db.entries.put(initial);
+          setActiveEntry(initial);
+        }
+      });
+  }, [profile]);
+
+  useEffect(() => {
+    if (!activeEntry) return;
+    setSaveState('saving');
+    const timer = setTimeout(async () => {
+      const updated: ClerkingEntry = {
+        ...activeEntry,
+        syncState: activeEntry.syncState === 'synced' ? 'dirty' : activeEntry.syncState,
+        updatedAt: Date.now(),
+      };
+      await db.entries.put(updated);
+      setSaveState('saved');
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [activeEntry]);
+
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return entries.filter((item) => {
+      const matchesRotation =
+        rotationFilter === 'ALL' || item.rotation === rotationFilter;
+      if (!matchesRotation) return false;
+      if (!q) return true;
+      return (
+        item.biodata.identifier.toLowerCase().includes(q) ||
+        item.presentingComplaint.toLowerCase().includes(q) ||
+        item.clerkingNotes.toLowerCase().includes(q) ||
+        item.summary.toLowerCase().includes(q) ||
+        item.rotation.toLowerCase().includes(q)
+      );
+    });
+  }, [entries, searchQuery, rotationFilter]);
 
   if (profile === undefined) {
     return (
@@ -37,39 +148,516 @@ export default function App() {
   }
 
   if (!profile) {
-    return <LandingPage onSetupComplete={(saved) => setProfile(saved)} />;
+    return (
+      <LandingPage
+        onSetupComplete={(saved) => {
+          initializedRef.current = false;
+          setProfile(saved);
+        }}
+      />
+    );
   }
+
+  const handleNewCase = async () => {
+    const fresh = createBlankEntry(activeEntry?.rotation || profile.rotation);
+    await db.entries.put(fresh);
+    setActiveEntry(fresh);
+  };
+
+  const handleDeleteCase = async (id: string) => {
+    await db.entries.delete(id);
+    const remaining = entries.filter((e) => e.id !== id);
+    if (remaining.length > 0) {
+      setActiveEntry(remaining[0]);
+    } else {
+      const fresh = createBlankEntry(profile.rotation);
+      await db.entries.put(fresh);
+      setActiveEntry(fresh);
+    }
+  };
+
+  const updateBiodata = (field: keyof ClerkingEntry['biodata'], value: string) => {
+    setActiveEntry((prev) =>
+      prev
+        ? {
+            ...prev,
+            biodata: { ...prev.biodata, [field]: value },
+          }
+        : prev
+    );
+  };
+
+  const handleConfirmSignOff = async ({
+    signedBy,
+    signedRank,
+    signatureDataUrl,
+  }: {
+    signedBy: string;
+    signedRank: string;
+    signatureDataUrl: string;
+  }) => {
+    if (!activeEntry) return;
+    const hash = await computePayloadHash(activeEntry);
+    const signedEntry: ClerkingEntry = {
+      ...activeEntry,
+      signedBy,
+      signedRank,
+      signatureDataUrl,
+      payloadHash: hash,
+      signedAt: Date.now(),
+    };
+    setActiveEntry(signedEntry);
+    await db.entries.put(signedEntry);
+  };
+
+  const editionLabel =
+    profile.edition === 'e_pro_1000'
+      ? 'E-Edition Pro'
+      : profile.edition === 'e_lite_500'
+      ? 'E-Edition Lite'
+      : 'Physical + Digital';
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-editorial italic text-2xl font-semibold text-slate-950">Hermosa</span>
-            <span className="text-xs font-medium text-slate-500">
-              {profile.fullName} • {profile.rotation}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#FAF9F6]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="font-editorial italic text-2xl font-semibold tracking-tight text-slate-950">
+              Hermosa
+            </span>
+            <span className="hidden rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300 sm:inline-block">
+              {editionLabel}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 border border-slate-200/80">
+              {saveState === 'saving' ? (
+                <>
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Check className="h-3 w-3 text-emerald-600" />
+                  Saved offline
+                </>
+              )}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setProfile(null)}
-            className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Edition & Setup
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <BookOpen className="h-4 w-4 text-sky-700" />
+              <span className="hidden sm:inline">Mnemonics</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSignOffOpen(true)}
+              disabled={!activeEntry}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <ShieldCheck className="h-4 w-4 text-teal-700" />
+              <span className="hidden sm:inline">Sign Off</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => activeEntry && exportClerkingPdf(activeEntry)}
+              disabled={!activeEntry}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <FileDown className="h-4 w-4 text-slate-700" />
+              <span className="hidden sm:inline">PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setProfile(null)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              title="Switch Edition or Profile"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">{profile.fullName}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNewCase}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800"
+            >
+              <Plus className="h-4 w-4" /> New Case
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-10">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Workspace Ready</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-950">Welcome, {profile.fullName}</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Selected Edition: <strong className="text-slate-900">{profile.edition}</strong> • Starting Rotation:{' '}
-            <strong className="text-slate-900">{profile.rotation}</strong>
-          </p>
-        </div>
+      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+        <aside className="space-y-3 lg:col-span-3">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-sm space-y-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search tag, complain, notes..."
+                className="w-full rounded-xl border border-slate-200 bg-[#FAF9F6] py-2 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={rotationFilter}
+              onChange={(e) => setRotationFilter(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-slate-700"
+            >
+              <option value="ALL">All Rotations ({entries.length})</option>
+              {ROTATIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:hidden">
+            <select
+              value={activeEntry?.id || ''}
+              onChange={(e) => {
+                const found = entries.find((item) => item.id === e.target.value);
+                if (found) setActiveEntry(found);
+              }}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-900"
+            >
+              {filteredEntries.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {(item.biodata.identifier || 'Untitled Case') +
+                    ' — ' +
+                    (item.presentingComplaint.slice(0, 32) || item.rotation)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="hidden space-y-2 lg:block max-h-[calc(100vh-13rem)] overflow-y-auto pr-1">
+            {filteredEntries.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-center text-xs text-slate-500">
+                No matching cases found.
+              </div>
+            ) : (
+              filteredEntries.map((item) => {
+                const isSelected = item.id === activeEntry?.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveEntry(item)}
+                    className={`w-full rounded-2xl border p-3.5 text-left transition ${
+                      isSelected
+                        ? 'border-slate-950 bg-white shadow-sm'
+                        : 'border-slate-200/80 bg-white/75 hover:bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {item.biodata.identifier || 'Untitled Case'}
+                      </p>
+                      <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                        {item.encounterDate}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-slate-600">
+                      {item.presentingComplaint || 'No presenting complain yet'}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                        {item.rotation}
+                      </span>
+                      {item.signedBy && (
+                        <span className="text-[10px] font-semibold text-teal-700">
+                          Signed
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {activeEntry && (
+          <section className="lg:col-span-9">
+            <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <select
+                    value={activeEntry.rotation}
+                    onChange={(e) =>
+                      setActiveEntry({ ...activeEntry, rotation: e.target.value })
+                    }
+                    className="rounded-xl border border-slate-300 bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-slate-900"
+                  >
+                    {ROTATIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="date"
+                    value={activeEntry.encounterDate}
+                    onChange={(e) =>
+                      setActiveEntry({ ...activeEntry, encounterDate: e.target.value })
+                    }
+                    className="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800"
+                  />
+
+                  <input
+                    type="time"
+                    value={activeEntry.encounterTime}
+                    onChange={(e) =>
+                      setActiveEntry({ ...activeEntry, encounterTime: e.target.value })
+                    }
+                    className="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {activeEntry.signedBy && (
+                    <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
+                      Signed: {activeEntry.signedBy} ({activeEntry.signedRank})
+                    </span>
+                  )}
+
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+                    <WifiOff className="h-3 w-3" /> Local Device Storage
+                  </span>
+
+                  {hasContent(activeEntry) && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCase(activeEntry.id)}
+                      className="rounded-xl border border-slate-200 p-2 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                      title="Delete Case"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-sky-700" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Patient Biodata
+                  </h2>
+                </div>
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">
+                      Patient Tag / Initials
+                    </label>
+                    <input
+                      type="text"
+                      value={activeEntry.biodata.identifier}
+                      onChange={(e) => updateBiodata('identifier', e.target.value)}
+                      placeholder="e.g. A.B. (Bed 4)"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">Age</label>
+                    <input
+                      type="text"
+                      value={activeEntry.biodata.age}
+                      onChange={(e) => updateBiodata('age', e.target.value)}
+                      placeholder="e.g. 34 yrs"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">Sex</label>
+                    <select
+                      value={activeEntry.biodata.sex}
+                      onChange={(e) => updateBiodata('sex', e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    >
+                      <option value="">Select</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">
+                      Occupation
+                    </label>
+                    <input
+                      type="text"
+                      value={activeEntry.biodata.occupation}
+                      onChange={(e) => updateBiodata('occupation', e.target.value)}
+                      placeholder="e.g. Teacher"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">Tribe</label>
+                    <input
+                      type="text"
+                      value={activeEntry.biodata.tribe}
+                      onChange={(e) => updateBiodata('tribe', e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">
+                      Religion
+                    </label>
+                    <input
+                      type="text"
+                      value={activeEntry.biodata.religion}
+                      onChange={(e) => updateBiodata('religion', e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">
+                      Marital Status
+                    </label>
+                    <input
+                      type="text"
+                      value={activeEntry.biodata.maritalStatus}
+                      onChange={(e) => updateBiodata('maritalStatus', e.target.value)}
+                      placeholder="e.g. Married"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-500">
+                      Address / Area
+                    </label>
+                    <input
+                      type="text"
+                      value={activeEntry.biodata.address}
+                      onChange={(e) => updateBiodata('address', e.target.value)}
+                      placeholder="e.g. Maiduguri"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-5">
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Presenting Complain
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={activeEntry.presentingComplaint}
+                    onChange={(e) =>
+                      setActiveEntry({
+                        ...activeEntry,
+                        presentingComplaint: e.target.value,
+                      })
+                    }
+                    placeholder="Chief complain(s) and duration..."
+                    className="mt-1.5 w-full rounded-2xl border border-slate-300 p-3.5 text-sm leading-relaxed focus:border-slate-900 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    History of Present Complain
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={activeEntry.historyPresentingComplaint}
+                    onChange={(e) =>
+                      setActiveEntry({
+                        ...activeEntry,
+                        historyPresentingComplaint: e.target.value,
+                      })
+                    }
+                    placeholder="Chronological onset, progression, associated symptoms, and pertinent negatives..."
+                    className="mt-1.5 w-full rounded-2xl border border-slate-300 p-3.5 text-sm leading-relaxed focus:border-slate-900 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Clerking Notes
+                  </label>
+                  <textarea
+                    rows={9}
+                    value={activeEntry.clerkingNotes}
+                    onChange={(e) =>
+                      setActiveEntry({
+                        ...activeEntry,
+                        clerkingNotes: e.target.value,
+                      })
+                    }
+                    placeholder="Past medical/surgical history, drug & allergy history, family/social history, systemic review, physical examination, differentials, and plan..."
+                    className="mt-1.5 w-full rounded-2xl border border-slate-300 bg-[#FAF9F6]/60 p-4 text-sm leading-relaxed focus:border-slate-900 focus:outline-none"
+                  />
+                </div>
+
+                <div className="rounded-2xl border border-slate-200/90 bg-[#FAF9F6] p-4 sm:p-5">
+                  <label className="font-editorial text-xl font-semibold text-slate-950">
+                    Summary
+                  </label>
+                  <p className="text-xs text-slate-500">
+                    Concise ward-round presentation summary
+                  </p>
+                  <textarea
+                    rows={4}
+                    value={activeEntry.summary}
+                    onChange={(e) =>
+                      setActiveEntry({
+                        ...activeEntry,
+                        summary: e.target.value,
+                      })
+                    }
+                    placeholder="e.g. A 34-year-old married female teacher presenting with..."
+                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm leading-relaxed focus:border-slate-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
+
+      <MnemonicDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onInsertText={(snippet) =>
+          setActiveEntry((prev) =>
+            prev ? { ...prev, clerkingNotes: `${prev.clerkingNotes}${snippet}` } : prev
+          )
+        }
+      />
+
+      <SignOffModal
+        open={signOffOpen}
+        onClose={() => setSignOffOpen(false)}
+        initialName={activeEntry?.signedBy || ''}
+        initialRank={activeEntry?.signedRank || 'Registrar'}
+        onConfirm={handleConfirmSignOff}
+      />
     </div>
   );
 }
