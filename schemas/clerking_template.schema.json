@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hermosajournal.app/schemas/clerking-template-v1.json",
+  "title": "Hermosa Clerking Journal v1.0 Template & Mnemonic Seed",
+  "version": "1.0.0",
+  "journal_fields": {
+    "biodata": [
+      { "key": "identifier", "label": "Name / Patient Initials", "type": "text", "placeholder": "e.g. M.A. (Ward B, Bed 4)", "required": true },
+      { "key": "age", "label": "Age", "type": "text", "placeholder": "e.g. 42 yrs", "required": true },
+      { "key": "sex", "label": "Sex", "type": "select", "options": ["Male", "Female", "Other"], "required": true },
+      { "key": "tribe", "label": "Tribe", "type": "text", "required": false },
+      { "key": "religion", "label": "Religion", "type": "text", "required": false },
+      { "key": "occupation", "label": "Occupation", "type": "text", "required": false },
+      { "key": "marital_status", "label": "Marital Status", "type": "select", "options": ["Single", "Married", "Widowed", "Divorced"], "required": false },
+      { "key": "address", "label": "Address (Area/Locality)", "type": "text", "required": false }
+    ],
+    "encounter_meta": [
+      { "key": "date", "label": "Date", "type": "date", "required": true },
+      { "key": "time", "label": "Time", "type": "time", "required": true },
+      { "key": "rotation_tag", "label": "Rotation / Specialty", "type": "select", "options": ["Internal Medicine", "Surgery", "Pediatrics", "Obstetrics & Gynecology", "Emergency", "Psychiatry", "Community Medicine"] }
+    ],
+    "narrative_sections": [
+      { "key": "presenting_complaint", "label": "Presenting Complain", "type": "textarea", "rows": 2 },
+      { "key": "history_presenting_complaint", "label": "History of Present Complain", "type": "textarea", "rows": 5 },
+      {
+        "key": "canvas_body_markdown",
+        "label": "Extended Clerking Notes",
+        "type": "rich_canvas",
+        "quick_insert_prompts": [
+          "### Past Medical & Surgical History",
+          "### Drug & Allergy History",
+          "### Family & Social History",
+          "### Systemic Review",
+          "### General & Physical Examination",
+          "### Investigations",
+          "### Differential Diagnosis",
+          "### Management Plan"
+        ]
+      },
+      { "key": "summary_presentation", "label": "Summary", "type": "textarea", "rows": 6 }
+    ]
+  },
+  "mnemonics_seed": [
+    {
+      "id": "socrates",
+      "title": "SOCRATES",
+      "subtitle": "Pain History",
+      "category": "History",
+      "entries": [
+        { "key": "S", "label": "Site", "description": "Where is the pain?" },
+        { "key": "O", "label": "Onset", "description": "When did it start? Sudden or gradual?" },
+        { "key": "C", "label": "Character", "description": "Sharp, dull, throbbing, burning, colicky?" },
+        { "key": "R", "label": "Radiation", "description": "Does it spread anywhere?" },
+        { "key": "A", "label": "Alleviating / Aggravating", "description": "What makes it better or worse?" },
+        { "key": "T", "label": "Timing", "description": "How long does it last? Constant or intermittent?" },
+        { "key": "E", "label": "Exacerbation", "description": "Is it getting worse over time?" },
+        { "key": "S", "label": "Severity", "description": "Scale of 1–10?" }
+      ]
+    },
+    {
+      "id": "ample",
+      "title": "AMPLE",
+      "subtitle": "Quick Emergency History",
+      "category": "Emergency",
+      "entries": [
+        { "key": "A", "label": "Allergies", "description": "Drug, food, or environmental allergies" },
+        { "key": "M", "label": "Medications", "description": "Current prescriptions, OTC, herbal remedies" },
+        { "key": "P", "label": "Past Medical History", "description": "Chronic illnesses, prior hospitalizations/surgeries" },
+        { "key": "L", "label": "Last Meal", "description": "Time and nature of last oral intake" },
+        { "key": "E", "label": "Events", "description": "Events leading up to illness or injury" }
+      ]
+    },
+    {
+      "id": "abcde",
+      "title": "ABCDE",
+      "subtitle": "Emergency Assessment",
+      "category": "Emergency",
+      "entries": [
+        { "key": "A", "label": "Airway", "description": "Patency, stridor, secretions, C-spine protection" },
+        { "key": "B", "label": "Breathing", "description": "Respiratory rate, SpO2, chest expansion, percussion, auscultation" },
+        { "key": "C", "label": "Circulation", "description": "Pulse, BP, capillary refill, JVP, bleeding control" },
+        { "key": "D", "label": "Disability", "description": "Neurological status, GCS, pupils, blood glucose" },
+        { "key": "E", "label": "Exposure", "description": "Full exposure for rashes, injuries, bleeding, temperature" }
+      ]
+    },
+    {
+      "id": "gcs",
+      "title": "Glasgow Coma Scale (GCS)",
+      "subtitle": "Interactive Neurological Scorer (3–15)",
+      "category": "Neurology",
+      "is_interactive": true,
+      "entries": [
+        { "key": "E4", "group": "Eye Opening (E)", "label": "4 — Spontaneous", "description": "Opens eyes spontaneously" },
+        { "key": "E3", "group": "Eye Opening (E)", "label": "3 — To speech", "description": "Opens eyes in response to verbal command" },
+        { "key": "E2", "group": "Eye Opening (E)", "label": "2 — To pain", "description": "Opens eyes in response to painful stimulus" },
+        { "key": "E1", "group": "Eye Opening (E)", "label": "1 — No response", "description": "Does not open eyes" },
+        { "key": "V5", "group": "Verbal Response (V)", "label": "5 — Oriented", "description": "Oriented to time, place, and person" },
+        { "key": "V4", "group": "Verbal Response (V)", "label": "4 — Confused", "description": "Converses but disoriented" },
+        { "key": "V3", "group": "Verbal Response (V)", "label": "3 — Inappropriate words", "description": "Random or exclamatory words" },
+        { "key": "V2", "group": "Verbal Response (V)", "label": "2 — Incomprehensible sounds", "description": "Moaning/groaning without words" },
+        { "key": "V1", "group": "Verbal Response (V)", "label": "1 — No response", "description": "No verbal response" },
+        { "key": "M6", "group": "Motor Response (M)", "label": "6 — Obeys commands", "description": "Follows simple motor commands" },
+        { "key": "M5", "group": "Motor Response (M)", "label": "5 — Localizes pain", "description": "Purposeful movement toward painful stimulus" },
+        { "key": "M4", "group": "Motor Response (M)", "label": "4 — Withdraws from pain", "description": "Pulls limb away from pain" },
+        { "key": "M3", "group": "Motor Response (M)", "label": "3 — Abnormal flexion", "description": "Decorticate posturing" },
+        { "key": "M2", "group": "Motor Response (M)", "label": "2 — Abnormal extension", "description": "Decerebrate posturing" },
+        { "key": "M1", "group": "Motor Response (M)", "label": "1 — No response", "description": "Flaccid / no motor response" }
+      ]
+    },
+    {
+      "id": "tincabed",
+      "title": "TINCABED",
+      "subtitle": "Differential Diagnosis Framework",
+      "category": "Differentials",
+      "entries": [
+        { "key": "T", "label": "Trauma", "description": "Mentioned last in Internal Medicine" },
+        { "key": "I", "label": "Infection", "description": "Bacterial, viral, fungal, parasitic" },
+        { "key": "N", "label": "Neoplastic", "description": "Benign or malignant tumors" },
+        { "key": "C", "label": "Connective Tissue Disorders", "description": "SLE, Marfan, scleroderma, etc." },
+        { "key": "A", "label": "Autoimmune", "description": "Immune-mediated inflammatory conditions" },
+        { "key": "B", "label": "Blood Dyscrasias", "description": "Hematological disorders, sickle cell, coagulopathies" },
+        { "key": "E", "label": "Endocrine", "description": "Thyroid, adrenal, pituitary pathologies" },
+        { "key": "D", "label": "Diabetes Mellitus", "description": "Metabolic complications" }
+      ]
+    },
+    {
+      "id": "deadly_dozen",
+      "title": "DEADLY DOZEN",
+      "subtitle": "Chest Trauma Checklist",
+      "category": "Trauma",
+      "entries": [
+        { "key": "L1", "group": "Lethal Six (Immediate)", "label": "Airway obstruction", "description": "Immediate airway compromise" },
+        { "key": "L2", "group": "Lethal Six (Immediate)", "label": "Tension pneumothorax", "description": "Tracheal deviation, absent breath sounds, hypotension" },
+        { "key": "L3", "group": "Lethal Six (Immediate)", "label": "Cardiac tamponade", "description": "Beck's triad: hypotension, muffled heart sounds, raised JVP" },
+        { "key": "L4", "group": "Lethal Six (Immediate)", "label": "Open pneumothorax", "description": "Sucking chest wound" },
+        { "key": "L5", "group": "Lethal Six (Immediate)", "label": "Massive hemothorax", "description": "> 1500 mL blood in pleural cavity" },
+        { "key": "L6", "group": "Lethal Six (Immediate)", "label": "Flail chest", "description": "Paradoxical chest wall movement (>= 2 ribs in >= 2 places)" },
+        { "key": "H1", "group": "Hidden Six (Potential)", "label": "Thoracic aortic disruption", "description": "Widened mediastinum on CXR" },
+        { "key": "H2", "group": "Hidden Six (Potential)", "label": "Tracheobronchial disruption", "description": "Persistent air leak / subcutaneous emphysema" },
+        { "key": "H3", "group": "Hidden Six (Potential)", "label": "Myocardial contusion", "description": "Arrhythmias / ECG changes post blunt trauma" },
+        { "key": "H4", "group": "Hidden Six (Potential)", "label": "Traumatic diaphragmatic tear", "description": "Bowel sounds in chest / herniation" },
+        { "key": "H5", "group": "Hidden Six (Potential)", "label": "Esophageal disruption", "description": "Pneumomediastinum / mediastinitis" },
+        { "key": "H6", "group": "Hidden Six (Potential)", "label": "Pulmonary contusion", "description": "Progressive hypoxia post blunt chest trauma" }
+      ]
+    }
+  ]
+}
