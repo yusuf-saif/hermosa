@@ -11,12 +11,19 @@ import {
   BookOpen,
   ShieldCheck,
   FileDown,
+  AlertTriangle,
+  RotateCcw,
 } from 'lucide-react';
 import { db, ClerkingEntry, WorkspaceProfile } from './db/db';
 import { LandingPage } from './components/LandingPage';
 import { MnemonicDrawer } from './components/MnemonicDrawer';
 import { SignOffModal } from './components/SignOffModal';
-import { computePayloadHash, exportClerkingPdf } from './utils/cryptoAndPdf';
+import { EditionModal } from './components/EditionModal';
+import {
+  computePayloadHash,
+  exportClerkingPdf,
+  isEntryTamperedSinceSignOff,
+} from './utils/cryptoAndPdf';
 
 const ROTATIONS = [
   'Internal Medicine',
@@ -76,6 +83,8 @@ export default function App() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [signOffOpen, setSignOffOpen] = useState(false);
+  const [editionModalOpen, setEditionModalOpen] = useState(false);
+  const [tampered, setTampered] = useState(false);
   const initializedRef = useRef(false);
 
   const entries =
@@ -105,6 +114,20 @@ export default function App() {
         }
       });
   }, [profile]);
+
+  useEffect(() => {
+    if (!activeEntry) {
+      setTampered(false);
+      return;
+    }
+    let cancelled = false;
+    isEntryTamperedSinceSignOff(activeEntry).then((flag) => {
+      if (!cancelled) setTampered(flag);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeEntry]);
 
   useEffect(() => {
     if (!activeEntry) return;
@@ -158,6 +181,11 @@ export default function App() {
     );
   }
 
+  const handleSaveProfile = async (updated: WorkspaceProfile) => {
+    await db.profile.put(updated);
+    setProfile(updated);
+  };
+
   const handleNewCase = async () => {
     const fresh = createBlankEntry(activeEntry?.rotation || profile.rotation);
     await db.entries.put(fresh);
@@ -207,15 +235,29 @@ export default function App() {
       signedAt: Date.now(),
     };
     setActiveEntry(signedEntry);
+    setTampered(false);
     await db.entries.put(signedEntry);
+  };
+
+  const handleReverifyHash = async () => {
+    if (!activeEntry) return;
+    const nextHash = await computePayloadHash(activeEntry);
+    const updated: ClerkingEntry = {
+      ...activeEntry,
+      payloadHash: nextHash,
+      signedAt: Date.now(),
+    };
+    setActiveEntry(updated);
+    setTampered(false);
+    await db.entries.put(updated);
   };
 
   const editionLabel =
     profile.edition === 'e_pro_1000'
-      ? 'E-Edition Pro'
+      ? 'E-Edition Pro (₦1,000/mo)'
       : profile.edition === 'e_lite_500'
-      ? 'E-Edition Lite'
-      : 'Physical + Digital';
+      ? 'E-Edition Lite (₦500/mo)'
+      : 'Physical Edition';
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
@@ -225,9 +267,14 @@ export default function App() {
             <span className="font-editorial italic text-2xl font-semibold tracking-tight text-slate-950">
               Hermosa
             </span>
-            <span className="hidden rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300 sm:inline-block">
+            <button
+              type="button"
+              onClick={() => setEditionModalOpen(true)}
+              className="hidden rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300 hover:bg-slate-800 sm:inline-block"
+              title="Manage Edition & Profile"
+            >
               {editionLabel}
-            </span>
+            </button>
             <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 border border-slate-200/80">
               {saveState === 'saving' ? (
                 <>
@@ -265,7 +312,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => activeEntry && exportClerkingPdf(activeEntry)}
+              onClick={() => activeEntry && exportClerkingPdf(activeEntry, tampered)}
               disabled={!activeEntry}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
             >
@@ -275,9 +322,9 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setProfile(null)}
+              onClick={() => setEditionModalOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              title="Switch Edition or Profile"
+              title="Workspace Settings & Editions"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span className="hidden md:inline">{profile.fullName}</span>
@@ -391,6 +438,25 @@ export default function App() {
         {activeEntry && (
           <section className="lg:col-span-9">
             <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-8">
+              {tampered && (
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                    <span>
+                      Case edited after supervisor sign-off ({activeEntry.signedBy}). Re-verify
+                      the hash or obtain a fresh sign-off.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleReverifyHash}
+                    className="inline-flex items-center gap-1 rounded-xl bg-amber-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-800"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Update Hash
+                  </button>
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <select
@@ -428,8 +494,15 @@ export default function App() {
 
                 <div className="flex items-center gap-2">
                   {activeEntry.signedBy && (
-                    <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-                      Signed: {activeEntry.signedBy} ({activeEntry.signedRank})
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        tampered
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-teal-50 text-teal-800'
+                      }`}
+                    >
+                      {tampered ? 'Modified after sign-off' : 'Signed'}: {activeEntry.signedBy} (
+                      {activeEntry.signedRank})
                     </span>
                   )}
 
@@ -658,6 +731,15 @@ export default function App() {
         initialRank={activeEntry?.signedRank || 'Registrar'}
         onConfirm={handleConfirmSignOff}
       />
+
+      {profile && (
+        <EditionModal
+          open={editionModalOpen}
+          onClose={() => setEditionModalOpen(false)}
+          profile={profile}
+          onSaveProfile={handleSaveProfile}
+        />
+      )}
     </div>
   );
 }
