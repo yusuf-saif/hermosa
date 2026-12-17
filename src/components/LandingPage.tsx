@@ -5,15 +5,17 @@ import {
   Check,
   ChevronDown,
   FolderOpen,
-  Globe,
   GraduationCap,
   Layers,
   Package,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
+import { Hero3D } from './Hero3D';
+import { CoverShowcase } from './CoverShowcase';
+import { useScrollFx } from '../hooks/useScrollFx';
+import { useScrollReveal } from '../hooks/useLandingMotion';
 import {
   CheckoutMode,
   FAQS,
@@ -50,6 +52,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onProceedToDashboard,
   onSignInExisting,
 }) => {
+  const pageRef = useScrollReveal<HTMLDivElement>();
+  useScrollFx();
   const [selectedTier, setSelectedTier] = useState<'lite_500' | 'pro_1000'>('pro_1000');
   const [activePillarId, setActivePillarId] = useState<string>('clerking');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
@@ -123,25 +127,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const pillarIcon = (id: string) => {
     switch (id) {
       case 'clerking':
-        return <Layers className="h-4 w-4 text-sky-400" />;
+        return <Layers className="h-4 w-4 text-plum-300" />;
       case 'mnemonics':
-        return <BookOpen className="h-4 w-4 text-sky-400" />;
+        return <BookOpen className="h-4 w-4 text-plum-300" />;
       case 'study':
-        return <GraduationCap className="h-4 w-4 text-sky-400" />;
+        return <GraduationCap className="h-4 w-4 text-plum-300" />;
       default:
-        return <FolderOpen className="h-4 w-4 text-sky-400" />;
+        return <FolderOpen className="h-4 w-4 text-plum-300" />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-slate-900 antialiased selection:bg-sky-200 selection:text-slate-950">
+    <div ref={pageRef} className="landing-root min-h-screen bg-[#FAF8F5] text-slate-900 antialiased selection:bg-plum-200 selection:text-plum-900">
+      <div className="scroll-progress" aria-hidden />
+
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#FAF8F5]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <a href="#top" className="flex items-baseline gap-2.5">
-            <span className="font-editorial text-3xl font-semibold tracking-tight text-slate-950">
-              Hermosa
-            </span>
+            <img src="/brand/wordmark-plum.png" alt="Hermosa" className="h-6 w-auto sm:h-8" />
             <span className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 sm:inline">
               Clinical Companion
             </span>
@@ -166,14 +170,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={openSignIn}
-              className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+              className="whitespace-nowrap rounded-full border border-slate-300 bg-white px-3 py-2 text-xs sm:px-4 font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
             >
               Sign In
             </button>
             <button
               type="button"
               onClick={() => openVirtualCheckout(selectedTier)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-plum-700 px-3 py-2 text-xs sm:px-4 font-semibold text-white shadow-sm transition hover:bg-plum-800"
             >
               Get Virtual Copy <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -182,16 +186,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       {/* Editorial Product Hero */}
-      <section id="top" className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50/80 px-3.5 py-1 text-xs font-semibold text-sky-900">
-              <Sparkles className="h-3.5 w-3.5 text-sky-600" />
+      <section id="top" className="hero-aurora relative overflow-hidden border-b border-slate-200/80 bg-white">
+        <div className="aurora-orb orb-1" aria-hidden />
+        <div className="aurora-orb orb-2" aria-hidden />
+        <div className="aurora-orb orb-3" aria-hidden />
+        <div className="hero-grid" aria-hidden />
+        <div className="mx-auto grid max-w-6xl relative items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+          <div className="hero-copy hero-parallax-copy space-y-6 lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-plum-200 bg-plum-50/80 px-3.5 py-1 text-xs font-semibold text-plum-800">
+              <Sparkles className="h-3.5 w-3.5 text-plum-500" />
               Physical Bedside Copy + Virtual Edition
             </div>
 
             <h1 className="font-editorial text-4xl font-semibold leading-[1.06] tracking-tight text-slate-950 sm:text-5xl lg:text-[3.7rem]">
-              Clerk with poise. Recall faster. Own every rotation.
+              Clerk with poise. Recall faster.{' '}
+              <span className="text-shimmer">Own every rotation.</span>
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
@@ -210,7 +219,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => openVirtualCheckout(selectedTier)}
-                className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-slate-950/10 transition hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-full bg-plum-700 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-slate-950/10 transition hover:bg-plum-800"
               >
                 Get Virtual Copy <ArrowRight className="h-4 w-4" />
               </button>
@@ -220,7 +229,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onClick={openPhysicalOrder}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-[#FAF8F5] px-6 py-3.5 text-sm font-semibold text-slate-950 transition hover:border-slate-400 hover:bg-slate-100"
               >
-                <Package className="h-4 w-4 text-sky-700" /> Order Physical Copy
+                <Package className="h-4 w-4 text-plum-600" /> Order Physical Copy
               </button>
             </div>
 
@@ -237,79 +246,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Tactile Physical Book + Phone Companion Visual */}
-          <div className="lg:col-span-5">
-            <div className="relative rounded-[2rem] border border-slate-200/90 bg-gradient-to-br from-[#F4F1EA] via-[#FAF8F5] to-sky-50/70 p-6 shadow-xl shadow-slate-900/5 sm:p-8">
-              <div className="grid grid-cols-12 items-end gap-4">
-                {/* Physical Book Visual */}
-                <div className="col-span-7 rounded-2xl border border-slate-800 bg-slate-950 p-5 text-white shadow-2xl">
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-400">
-                    <span>Physical Edition</span>
-                    <span>Ward Copy</span>
-                  </div>
-                  <p className="mt-8 font-editorial text-3xl font-semibold tracking-tight text-white">
-                    Hermosa
-                  </p>
-                  <p className="mt-1 text-xs text-slate-300">
-                    Clinical Clerking & Bedside Companion
-                  </p>
-                  <div className="mt-8 space-y-1.5 border-t border-white/10 pt-3 text-[10px] text-slate-400">
-                    <div className="flex justify-between">
-                      <span>Biodata & History</span>
-                      <span className="text-sky-300">Structured</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Ward Summary</span>
-                      <span className="text-sky-300">Ready</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Virtual Phone Companion Visual */}
-                <div className="col-span-5 rounded-[1.75rem] border-2 border-slate-900 bg-white p-3.5 shadow-xl">
-                  <div className="mx-auto mb-2.5 h-1 w-8 rounded-full bg-slate-200" />
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
-                    Virtual Copy
-                  </p>
-                  <p className="mt-0.5 text-xs font-bold text-slate-950">Dashboard</p>
-
-                  <div className="mt-2.5 space-y-1.5">
-                    <div className="flex items-center gap-1.5 rounded-xl bg-slate-950 px-2.5 py-2 text-[10px] font-semibold text-white">
-                      <Smartphone className="h-3 w-3 shrink-0 text-sky-400" />
-                      <span className="truncate">Download to Phone</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#FAF8F5] px-2.5 py-1.5 text-[10px] font-semibold text-slate-800">
-                      <Globe className="h-3 w-3 shrink-0 text-sky-700" />
-                      <span className="truncate">Web Version</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-1 text-[9px] font-semibold text-slate-600">
-                    <span className="rounded bg-sky-50 px-1.5 py-1 text-center text-sky-900">
-                      Clerking
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-1 text-center">
-                      Mnemonics
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-1 text-center">
-                      Study
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-1 text-center">
-                      Resources
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="hero-parallax-art lg:col-span-5" data-reveal="zoom">
+            <Hero3D />
           </div>
         </div>
       </section>
 
+      <CoverShowcase />
+
       {/* Editions Merchandising: Physical Copy & Virtual Copy */}
       <section id="editions" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+          <div className="max-w-xl" data-reveal>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-plum-600">
               Choose Your Copy
             </p>
             <h2 className="mt-2 font-editorial text-3xl font-semibold text-slate-950 sm:text-4xl">
@@ -324,7 +273,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="mt-10 grid gap-6 lg:grid-cols-12">
           {/* Physical Copy Merchandising Card */}
-          <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-7 shadow-sm lg:col-span-4">
+          <div className="flex flex-col justify-between tilt-card rounded-3xl border border-slate-200 bg-white p-7 shadow-sm lg:col-span-4" data-reveal>
             <div>
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200/80">
@@ -366,7 +315,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={openPhysicalOrder}
-              className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-950 bg-white px-5 py-3.5 text-xs font-bold text-slate-950 transition hover:bg-slate-950 hover:text-white"
+              className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-plum-700 bg-white px-5 py-3.5 text-xs font-bold text-slate-950 transition hover:bg-plum-700 hover:text-white"
             >
               Order Physical Copy <ArrowRight className="h-4 w-4" />
             </button>
@@ -380,19 +329,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div
                   key={tier.id}
                   onClick={() => setSelectedTier(tier.id)}
-                  className={`flex cursor-pointer flex-col justify-between rounded-3xl border p-7 transition ${
+                  data-reveal
+                  style={{ transitionDelay: `${VIRTUAL_TIERS.indexOf(tier) * 120 + 120}ms` }}
+                  className={`tilt-card flex cursor-pointer flex-col justify-between rounded-3xl border p-7 transition ${
                     selected
-                      ? 'border-slate-950 bg-white shadow-lg ring-1 ring-slate-950'
+                      ? 'border-plum-700 bg-white shadow-lg ring-1 ring-plum-700'
                       : 'border-slate-200 bg-white/80 hover:border-slate-300 hover:bg-white'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-sky-50 px-3 py-1 text-[11px] font-bold text-sky-800 ring-1 ring-sky-200/80">
+                      <span className="rounded-full bg-plum-50 px-3 py-1 text-[11px] font-bold text-plum-700 ring-1 ring-plum-200/80">
                         Virtual Copy
                       </span>
                       {tier.badge && (
-                        <span className="rounded-full bg-slate-950 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                        <span className="rounded-full bg-plum-700 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-plum-200">
                           {tier.badge}
                         </span>
                       )}
@@ -412,7 +363,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <ul className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-700">
                       {tier.features.map((feat) => (
                         <li key={feat} className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-700" />
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-plum-600" />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -427,7 +378,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     }}
                     className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-xs font-bold transition ${
                       selected
-                        ? 'bg-slate-950 text-white hover:bg-slate-800'
+                        ? 'bg-plum-700 text-white hover:bg-plum-800'
                         : 'border border-slate-300 bg-[#FAF8F5] text-slate-950 hover:bg-slate-100'
                     }`}
                   >
@@ -443,8 +394,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* Interactive 4-Tab Showcase: Clerking, Mnemonics, Study, Resources */}
       <section id="inside" className="border-y border-slate-200/80 bg-white py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+          <div className="max-w-2xl" data-reveal>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-plum-600">
               Inside the Virtual Copy
             </p>
             <h2 className="mt-2 font-editorial text-3xl font-semibold text-slate-950 sm:text-4xl">
@@ -466,7 +417,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     onClick={() => setActivePillarId(pillar.id)}
                     className={`w-full rounded-2xl border p-4 text-left transition ${
                       isActive
-                        ? 'border-slate-950 bg-slate-950 text-white shadow-md'
+                        ? 'border-plum-700 bg-plum-700 text-white shadow-md'
                         : 'border-slate-200 bg-[#FAF8F5] text-slate-900 hover:bg-slate-100/80'
                     }`}
                   >
@@ -474,7 +425,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <span className="text-sm font-bold">{pillar.tabName}</span>
                       <ArrowRight
                         className={`h-4 w-4 transition ${
-                          isActive ? 'text-sky-400' : 'text-slate-400'
+                          isActive ? 'text-plum-300' : 'text-slate-400'
                         }`}
                       />
                     </div>
@@ -491,9 +442,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             <div className="lg:col-span-7">
-              <div className="flex h-full flex-col justify-between rounded-3xl border border-slate-200 bg-[#FAF8F5] p-7 sm:p-8">
+              <div key={activePillarId} className="pillar-panel flex h-full flex-col justify-between rounded-3xl border border-slate-200 bg-[#FAF8F5] p-7 sm:p-8">
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-3.5 py-1.5 text-xs font-bold text-white">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-plum-700 px-3.5 py-1.5 text-xs font-bold text-white">
                     {pillarIcon(activePillar.id)}
                     <span>{activePillar.tabName} Tab</span>
                   </div>
@@ -508,7 +459,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
 
                 <div className="mt-8 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-plum-600">
                     {activePillar.previewTitle}
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
@@ -523,8 +474,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* How the Flow Works */}
       <section id="journey" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+        <div className="max-w-2xl" data-reveal>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-plum-600">
             Simple Flow
           </p>
           <h2 className="mt-2 font-editorial text-3xl font-semibold text-slate-950 sm:text-4xl">
@@ -532,9 +483,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </h2>
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <span className="font-mono text-xs font-bold text-sky-700">01 / PAY & SIGN IN</span>
+        <div className="journey-grid relative mt-10 grid gap-6 md:grid-cols-3" data-reveal="line">
+          <div className="tilt-card relative z-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm" data-reveal="left" style={{ transitionDelay: '0ms' }}>
+            <span className="font-mono text-xs font-bold text-plum-600">01 / PAY & SIGN IN</span>
             <h3 className="mt-3 text-base font-bold text-slate-950">
               Unlock Your Virtual Copy
             </h3>
@@ -544,8 +495,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <span className="font-mono text-xs font-bold text-sky-700">02 / DASHBOARD</span>
+          <div className="tilt-card relative z-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm" data-reveal="up" style={{ transitionDelay: '150ms' }}>
+            <span className="font-mono text-xs font-bold text-plum-600">02 / DASHBOARD</span>
             <h3 className="mt-3 text-base font-bold text-slate-950">
               Download to Phone or Open Web
             </h3>
@@ -555,8 +506,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <span className="font-mono text-xs font-bold text-sky-700">03 / WORKSPACE</span>
+          <div className="tilt-card relative z-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm" data-reveal="right" style={{ transitionDelay: '300ms' }}>
+            <span className="font-mono text-xs font-bold text-plum-600">03 / WORKSPACE</span>
             <h3 className="mt-3 text-base font-bold text-slate-950">
               Switch Across All Four Tabs
             </h3>
@@ -571,14 +522,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* FAQ Section */}
       <section id="faq" className="border-t border-slate-200/80 bg-white py-16">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-plum-600">
             Questions & Answers
           </p>
           <h2 className="mt-2 font-editorial text-3xl font-semibold text-slate-950">
             Frequently asked questions
           </h2>
 
-          <div className="mt-8 divide-y divide-slate-200 rounded-3xl border border-slate-200 bg-[#FAF8F5]">
+          <div data-reveal className="mt-8 divide-y divide-slate-200 rounded-3xl border border-slate-200 bg-[#FAF8F5]">
             {FAQS.map((item, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
@@ -610,10 +561,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </section>
 
       {/* Closing CTA Banner */}
-      <section className="bg-slate-950 py-14 text-white">
+      <section className="cta-band relative overflow-hidden bg-plum-700 py-14 text-white">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-plum-300">
               Hermosa Clinical Companion
             </p>
             <h2 className="mt-2 font-editorial text-3xl font-semibold sm:text-4xl">
@@ -628,7 +579,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={() => openVirtualCheckout(selectedTier)}
-              className="inline-flex items-center gap-2 rounded-full bg-sky-400 px-6 py-3.5 text-xs font-bold text-slate-950 transition hover:bg-sky-300"
+              className="inline-flex items-center gap-2 rounded-full bg-plum-300 px-6 py-3.5 text-xs font-bold text-slate-950 transition hover:bg-plum-200"
             >
               Get Virtual Copy <ArrowRight className="h-4 w-4" />
             </button>
@@ -637,7 +588,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={openPhysicalOrder}
               className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-white/10"
             >
-              <Package className="h-4 w-4 text-sky-400" /> Order Physical Copy
+              <Package className="h-4 w-4 text-plum-300" /> Order Physical Copy
             </button>
           </div>
         </div>
@@ -647,11 +598,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <footer className="border-t border-slate-200 bg-[#FAF8F5] py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:flex-row sm:px-6">
           <div className="flex items-center gap-2">
-            <span className="font-editorial text-xl font-semibold text-slate-950">Hermosa</span>
+            <img src="/brand/wordmark-plum.png" alt="Hermosa" className="h-6 w-auto" />
             <span>• Clinical Clerking Companion</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-sky-700" />
+            <ShieldCheck className="h-3.5 w-3.5 text-plum-600" />
             <span>Physical Copy & Virtual Copy</span>
           </div>
         </div>
@@ -659,11 +610,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Checkout / Sign-In / Physical Order Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-700/60 p-4 backdrop-blur-[2px]">
           <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-plum-600">
                   {modalMode === 'virtual'
                     ? 'Virtual Copy Access'
                     : modalMode === 'signin'
@@ -691,10 +642,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {modalMode === 'virtual' && (
               <form onSubmit={handleVirtualSubmit} className="mt-5 space-y-4">
-                <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-xs">
+                <div className="rounded-2xl border border-plum-200 bg-plum-50/70 p-4 text-xs">
                   <div className="flex items-center justify-between font-bold text-slate-950">
                     <span>{activeTierObj.name}</span>
-                    <span className="font-mono text-sm text-sky-800">
+                    <span className="font-mono text-sm text-plum-700">
                       {activeTierObj.price} {activeTierObj.cadence}
                     </span>
                   </div>
@@ -712,7 +663,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Amina Bello"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-950 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-plum-700 focus:outline-none"
                   />
                 </div>
 
@@ -726,7 +677,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="amina@university.edu"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-950 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-plum-700 focus:outline-none"
                   />
                 </div>
 
@@ -737,7 +688,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <select
                     value={rotation}
                     onChange={(e) => setRotation(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-slate-950 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-plum-700 focus:outline-none"
                   >
                     {ROTATIONS.map((r) => (
                       <option key={r} value={r}>
@@ -749,7 +700,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-plum-700 py-3.5 text-sm font-bold text-white transition hover:bg-plum-800"
                 >
                   Pay {activeTierObj.price} & Open Dashboard <ArrowRight className="h-4 w-4" />
                 </button>
@@ -768,13 +719,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     value={signInValue}
                     onChange={(e) => setSignInValue(e.target.value)}
                     placeholder="Enter your email or name"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-950 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-plum-700 focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-plum-700 py-3.5 text-sm font-bold text-white transition hover:bg-plum-800"
                 >
                   Sign In to Dashboard <ArrowRight className="h-4 w-4" />
                 </button>
@@ -796,7 +747,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <button
                       type="button"
                       onClick={() => openVirtualCheckout('pro_1000')}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-slate-950 px-4 py-3 text-xs font-bold text-white hover:bg-slate-800"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-plum-700 px-4 py-3 text-xs font-bold text-white hover:bg-plum-800"
                     >
                       Also Get Virtual Copy
                     </button>
@@ -879,7 +830,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                   <button
                     type="submit"
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-plum-700 py-3.5 text-sm font-bold text-white transition hover:bg-plum-800"
                   >
                     Place Physical Copy Order <ArrowRight className="h-4 w-4" />
                   </button>
