@@ -179,7 +179,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => openVirtualCheckout(selectedTier)}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-plum-700 px-3 py-2 text-xs sm:px-4 font-semibold text-white shadow-sm transition hover:bg-plum-800"
             >
-              Get Virtual Copy <ArrowRight className="h-3.5 w-3.5" />
+              Sign Up Free <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -207,8 +207,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Hermosa is a clinical clerking companion crafted for medical students and
               clinicians. Carry the <strong className="font-semibold text-slate-950">Physical Copy</strong>{' '}
               on ward rounds, or get the{' '}
-              <strong className="font-semibold text-slate-950">Virtual Copy</strong>—pay, sign in,
-              open your dashboard, download to your phone or use on the web, and move across{' '}
+              <strong className="font-semibold text-slate-950">Virtual Copy</strong>—sign up free, explore your dashboard, then activate a plan to download it to your
+              phone or use it on the web across{' '}
               <strong className="font-semibold text-slate-950">Clerking</strong>,{' '}
               <strong className="font-semibold text-slate-950">Mnemonics</strong>,{' '}
               <strong className="font-semibold text-slate-950">Study</strong>, and{' '}
@@ -221,7 +221,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onClick={() => openVirtualCheckout(selectedTier)}
                 className="inline-flex items-center gap-2 rounded-full bg-plum-700 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-slate-950/10 transition hover:bg-plum-800"
               >
-                Get Virtual Copy <ArrowRight className="h-4 w-4" />
+                Sign Up Free <ArrowRight className="h-4 w-4" />
               </button>
 
               <button
@@ -266,7 +266,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </h2>
           </div>
           <p className="max-w-sm text-xs leading-relaxed text-slate-500">
-            Start with a monthly virtual plan to sign in, download to your phone or open the web
+            Sign up free and explore the dashboard, then activate a monthly plan to download to your phone or use the web
             version, or place an order for the physical book.
           </p>
         </div>
@@ -382,7 +382,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         : 'border border-slate-300 bg-[#FAF8F5] text-slate-950 hover:bg-slate-100'
                     }`}
                   >
-                    Pay & Sign In ({tier.price}) <ArrowRight className="h-4 w-4" />
+                    Sign Up for {tier.name.replace('Virtual Copy ', '')} <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               );
@@ -485,18 +485,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="journey-grid relative mt-10 grid gap-6 md:grid-cols-3" data-reveal="line">
           <div className="tilt-card relative z-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm" data-reveal="left" style={{ transitionDelay: '0ms' }}>
-            <span className="font-mono text-xs font-bold text-plum-600">01 / PAY & SIGN IN</span>
+            <span className="font-mono text-xs font-bold text-plum-600">01 / SIGN UP FREE</span>
             <h3 className="mt-3 text-base font-bold text-slate-950">
-              Unlock Your Virtual Copy
+              Create Your Account
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-              Choose your plan, complete payment, and sign in to enter your personal Hermosa
-              account.
+              Sign up in seconds and step straight into your Hermosa dashboard to explore every
+              feature.
             </p>
           </div>
 
           <div className="tilt-card relative z-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm" data-reveal="up" style={{ transitionDelay: '150ms' }}>
-            <span className="font-mono text-xs font-bold text-plum-600">02 / DASHBOARD</span>
+            <span className="font-mono text-xs font-bold text-plum-600">02 / EXPLORE & ACTIVATE</span>
             <h3 className="mt-3 text-base font-bold text-slate-950">
               Download to Phone or Open Web
             </h3>
@@ -581,7 +581,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => openVirtualCheckout(selectedTier)}
               className="inline-flex items-center gap-2 rounded-full bg-plum-300 px-6 py-3.5 text-xs font-bold text-slate-950 transition hover:bg-plum-200"
             >
-              Get Virtual Copy <ArrowRight className="h-4 w-4" />
+              Sign Up Free <ArrowRight className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -616,14 +616,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-plum-600">
                   {modalMode === 'virtual'
-                    ? 'Virtual Copy Access'
+                    ? 'Free Account'
                     : modalMode === 'signin'
                     ? 'Account Sign In'
                     : 'Physical Copy Order'}
                 </p>
                 <h3 className="mt-0.5 font-editorial text-2xl font-semibold text-slate-950">
                   {modalMode === 'virtual'
-                    ? 'Pay & Sign In to Your Dashboard'
+                    ? 'Create your Hermosa account'
                     : modalMode === 'signin'
                     ? 'Sign In to Hermosa'
                     : 'Order Hermosa Physical Copy'}
@@ -650,8 +650,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </span>
                   </div>
                   <p className="mt-1 text-slate-600">
-                    After payment and sign-in, your dashboard lets you click{' '}
-                    <strong>Download to Phone</strong> or open the <strong>Web Version</strong>.
+                    Signing up is free. Explore your dashboard first, then activate this plan when
+                    you’re ready to start using it.
                   </p>
                 </div>
 
@@ -702,7 +702,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   type="submit"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-plum-700 py-3.5 text-sm font-bold text-white transition hover:bg-plum-800"
                 >
-                  Pay {activeTierObj.price} & Open Dashboard <ArrowRight className="h-4 w-4" />
+                  Create Account & Open Dashboard <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
             )}

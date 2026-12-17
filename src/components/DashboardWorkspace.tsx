@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Lock,
+  LogOut,
   BookOpen,
   Check,
   Download,
@@ -22,14 +24,9 @@ import {
   STUDY_TOPICS,
   WorkspaceTab,
 } from '../data/workspaceData';
+import { Account, TierId, TIERS, isActive } from '../services/account';
+import { PaywallModal } from './PaywallModal';
 
-export interface UserAccountSession {
-  fullName: string;
-  email: string;
-  rotation: string;
-  planName: string;
-  planPrice: string;
-}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -37,14 +34,61 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 interface DashboardWorkspaceProps {
-  session: UserAccountSession;
+  account: Account;
+  onPaid: (tierId: TierId, reference: string) => void;
   onBackToLanding: () => void;
+  onSignOut: () => void;
 }
 
+/** Shows a feature preview behind a lock until the subscription is active. */
+const LockedGate: React.FC<{
+  locked: boolean;
+  title: string;
+  description: string;
+  onUnlock: () => void;
+  children: React.ReactNode;
+}> = ({ locked, title, description, onUnlock, children }) => {
+  if (!locked) return <>{children}</>;
+  return (
+    <div className="relative">
+      <div aria-hidden className="pointer-events-none max-h-[520px] select-none overflow-hidden blur-[3px] [mask-image:linear-gradient(#000_55%,transparent)]">
+        {children}
+      </div>
+      <div className="absolute inset-0 flex items-center justify-center p-4">
+        <div className="max-w-sm rounded-3xl border border-plum-200 bg-white/95 p-6 text-center shadow-xl backdrop-blur">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-plum-700 text-white">
+            <Lock className="h-5 w-5" />
+          </span>
+          <h3 className="mt-3 font-editorial text-2xl font-semibold text-slate-950">{title}</h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{description}</p>
+          <button
+            type="button"
+            onClick={onUnlock}
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-plum-700 px-5 py-3 text-xs font-bold text-white transition hover:bg-plum-800"
+          >
+            Unlock from {TIERS.lite_500.price}/month
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
-  session,
+  account,
+  onPaid,
   onBackToLanding,
+  onSignOut,
 }) => {
+  const session = account;
+  const active = isActive(account);
+  const plan = TIERS[account.subscription.tierId];
+  const [paywall, setPaywall] = useState<{ open: boolean; reason?: string }>({ open: false });
+  const [justActivated, setJustActivated] = useState(false);
+  const requirePaid = (reason: string, action: () => void) => {
+    if (active) action();
+    else setPaywall({ open: true, reason });
+  };
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('clerking');
   const [launchMode, setLaunchMode] = useState<'phone' | 'web'>('web');
   const [installPromptEvent, setInstallPromptEvent] =
@@ -161,12 +205,16 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="font-editorial text-2xl font-semibold tracking-tight text-slate-950">
-              Hermosa
-            </span>
-            <span className="hidden rounded-full bg-sky-50 px-3 py-0.5 text-[11px] font-bold text-sky-900 ring-1 ring-sky-200 sm:inline-block">
-              {session.planName} • {session.planPrice}/mo
-            </span>
+            <img src="/brand/wordmark-plum.png" alt="Hermosa" className="h-6 w-auto sm:h-7" />
+            {active ? (
+              <span className="hidden rounded-full bg-plum-50 px-3 py-0.5 text-[11px] font-bold text-plum-800 ring-1 ring-plum-200 sm:inline-block">
+                {plan.name} • {plan.price}/mo
+              </span>
+            ) : (
+              <span className="hidden items-center gap-1 rounded-full bg-amber-50 px-3 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200 sm:inline-flex">
+                <Lock className="h-3 w-3" /> Preview mode
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -178,7 +226,14 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
               onClick={onBackToLanding}
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Landing Page
+              <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Landing Page</span>
+            </button>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+            >
+              <LogOut className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
         </div>
@@ -189,10 +244,17 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
-                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                Signed In • Virtual Copy Active
-              </div>
+              {active ? (
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                  Virtual Copy Active • {plan.name}
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200">
+                  <Lock className="h-3.5 w-3.5 text-amber-700" />
+                  Account created • Not activated yet
+                </div>
+              )}
               <h1 className="mt-2.5 font-editorial text-3xl font-semibold text-slate-950 sm:text-4xl">
                 Welcome, {session.fullName}
               </h1>
@@ -206,7 +268,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={handleDownloadToPhone}
+                onClick={() => requirePaid('Activate to install Hermosa on your phone', handleDownloadToPhone)}
                 className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800"
               >
                 <Smartphone className="h-4 w-4 text-sky-400" />
@@ -233,6 +295,30 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
               </button>
             </div>
           </div>
+
+          {!active && (
+            <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-plum-700 p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div>
+                <p className="text-sm font-bold">You’re in preview mode</p>
+                <p className="mt-0.5 text-xs text-plum-100">
+                  Look around every tab. Choose a plan to start clerking, studying and installing Hermosa on your phone.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaywall({ open: true })}
+                className="shrink-0 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-plum-800 transition hover:bg-plum-50"
+              >
+                Activate — from {TIERS.lite_500.price}/mo
+              </button>
+            </div>
+          )}
+
+          {justActivated && (
+            <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
+              Payment received — your {plan.name} is active. Everything is unlocked.
+            </div>
+          )}
 
           {installBanner && (
             <div className="mt-5 flex items-start justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/90 px-4 py-3 text-xs text-sky-950">
@@ -279,6 +365,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
 
         {/* TAB 1: CLERKING */}
         {activeTab === 'clerking' && (
+          <LockedGate locked={!active} title="Start clerking patients" description="Structured biodata, presenting complaint, history and ward summaries — saved on your device." onUnlock={() => setPaywall({ open: true })}>
           <section className="grid gap-6 lg:grid-cols-12">
             {/* Case List */}
             <div className="space-y-3 lg:col-span-4">
@@ -288,7 +375,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setShowNewCaseForm((prev) => !prev)}
+                  onClick={() => requirePaid('Activate to start clerking patients', () => setShowNewCaseForm((prev) => !prev))}
                   className="inline-flex items-center gap-1 rounded-xl bg-slate-950 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
                 >
                   <Plus className="h-3.5 w-3.5" /> New Case
@@ -433,10 +520,12 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
               )}
             </div>
           </section>
+          </LockedGate>
         )}
 
         {/* TAB 2: MNEMONICS */}
         {activeTab === 'mnemonics' && (
+          <LockedGate locked={!active} title="Every bedside mnemonic" description="SOCRATES, AMPLE, ABCDE, GCS and more, searchable in seconds." onUnlock={() => setPaywall({ open: true })}>
           <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
@@ -489,10 +578,12 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
               ))}
             </div>
           </section>
+          </LockedGate>
         )}
 
         {/* TAB 3: STUDY */}
         {activeTab === 'study' && (
+          <LockedGate locked={!active} title="Rotation revision topics" description="High-yield points and recall prompts for each rotation." onUnlock={() => setPaywall({ open: true })}>
           <section className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-2.5 lg:col-span-4">
               <p className="text-xs font-bold uppercase tracking-wider text-sky-700">
@@ -567,10 +658,12 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
               </div>
             </div>
           </section>
+          </LockedGate>
         )}
 
         {/* TAB 4: RESOURCES */}
         {activeTab === 'resources' && (
+          <LockedGate locked={!active} title="Ward checklists & reference sheets" description="Ready-to-use checklists for every ward round." onUnlock={() => setPaywall({ open: true })}>
           <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-sky-700">
@@ -606,8 +699,22 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
               ))}
             </div>
           </section>
+          </LockedGate>
         )}
       </main>
+
+      {paywall.open && (
+        <PaywallModal
+          account={account}
+          reason={paywall.reason}
+          onClose={() => setPaywall({ open: false })}
+          onPaid={(tierId, reference) => {
+            onPaid(tierId, reference);
+            setPaywall({ open: false });
+            setJustActivated(true);
+          }}
+        />
+      )}
     </div>
   );
 };

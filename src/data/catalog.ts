@@ -108,11 +108,11 @@ export const WORKSPACE_PILLARS = [
 export const FAQS = [
   {
     q: 'What is the difference between the Physical Copy and the Virtual Copy?',
-    a: 'The Physical Copy is a printed clinical clerking book for bedside and call-room use. The Virtual Copy gives you digital access on your phone or web browser—after paying and signing in, your dashboard lets you download it to your phone or open the web version with Clerking, Mnemonics, Study, and Resources tabs.',
+    a: 'The Physical Copy is a printed clinical clerking book for bedside and call-room use. The Virtual Copy gives you digital access on your phone or web browser—sign up free to explore your dashboard, then activate a plan to download it to your phone or open the web version with Clerking, Mnemonics, Study, and Resources tabs.',
   },
   {
-    q: 'How does the Virtual Copy flow work after payment?',
-    a: 'You choose your plan, complete payment, and sign in to your Hermosa dashboard. From there, you can click Download to Phone or use the Web Version right on your device and switch across Clerking, Mnemonics, Study, and Resources.',
+    q: 'How does the Virtual Copy flow work?',
+    a: 'Sign up free and you go straight to your Hermosa dashboard to look around every tab. When you’re ready, choose Lite or Pro and pay to activate. Then you can click Download to Phone or use the Web Version right on your device and switch across Clerking, Mnemonics, Study, and Resources.',
   },
   {
     q: 'Can I order the Physical Copy for a class or clinical group?',
